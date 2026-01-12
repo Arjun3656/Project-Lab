@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'auth_storage.dart';
 
 class Api {
-  static const String baseUrl = String.fromEnvironment('API_BASE', defaultValue: 'http://localhost:8000');
+  static const String baseUrl = String.fromEnvironment('API_BASE', defaultValue: 'http://127.0.0.1:8001');
   static String? token;
 
   static Map<String, String> _headers() => {
@@ -15,6 +15,7 @@ class Api {
     final res = await http.post(Uri.parse('$baseUrl/auth/signup'), headers: _headers(), body: jsonEncode({
       'email': email,
       'password': password,
+      'display_name': email.split('@')[0],
       'role': role,
     }));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
@@ -29,6 +30,8 @@ class Api {
     final res = await http.post(Uri.parse('$baseUrl/auth/login'), headers: _headers(), body: jsonEncode({
       'email': email,
       'password': password,
+      'display_name': '',
+      'role': 'student',
     }));
     final body = jsonDecode(res.body);
     if (body['access_token'] != null) {

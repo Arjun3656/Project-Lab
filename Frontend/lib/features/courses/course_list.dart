@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/api.dart';
+import '../../widgets/app_scaffold.dart';
 import 'course_detail.dart';
 
 class CourseListScreen extends StatefulWidget {
@@ -51,8 +52,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Courses - ${widget.profile['role']}')),
+    return AppScaffold(
+      title: 'Courses - ${widget.profile['role']}',
+      profile: widget.profile,
+      currentIndex: 1,
       body: _loading ? const Center(child: CircularProgressIndicator()) : Column(
         children: [
           if (widget.profile['role'] == 'teacher') Padding(

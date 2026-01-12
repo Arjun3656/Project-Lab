@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/api.dart';
+import '../../widgets/app_scaffold.dart';
 import 'chat_room.dart';
 
 class RoomListScreen extends StatefulWidget {
@@ -43,8 +44,9 @@ class _RoomListScreenState extends State<RoomListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Rooms')),
+    return AppScaffold(
+      title: 'Chat Rooms',
+      currentIndex: 3,
       body: Column(children: [
         Padding(padding: const EdgeInsets.all(8.0), child: Row(children: [
           Expanded(child: TextField(controller: _title, decoration: const InputDecoration(labelText: 'Room Title'))),

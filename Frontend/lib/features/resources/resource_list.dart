@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/api.dart';
+import '../../widgets/app_scaffold.dart';
 
 class ResourceListScreen extends StatefulWidget {
   const ResourceListScreen({super.key});
@@ -31,8 +32,9 @@ class _ResourceListScreenState extends State<ResourceListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Resources')),
+    return AppScaffold(
+      title: 'Resources',
+      currentIndex: 2,
       body: _loading ? const Center(child: CircularProgressIndicator()) : ListView.builder(itemCount: _resources.length, itemBuilder: (ctx, i) {
         final res = _resources[i];
         return ListTile(title: Text(res['title'] ?? 'Untitled'), subtitle: Text(res['description'] ?? ''));

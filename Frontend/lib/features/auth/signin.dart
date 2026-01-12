@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../core/api.dart';
-import '../courses/course_list.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -34,7 +33,7 @@ class _SignInScreenState extends State<SignInScreen> {
         }
       }
       final profile = await Api.me();
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => CourseListScreen(profile: profile)));
+      Navigator.pushReplacementNamed(context, '/dashboard', arguments: profile);
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }

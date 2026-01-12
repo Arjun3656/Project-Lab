@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/api.dart';
+import '../../widgets/app_scaffold.dart';
 
 class MeetingScreen extends StatefulWidget {
   const MeetingScreen({super.key});
@@ -44,8 +45,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Meetings')),
+    return AppScaffold(
+      title: 'Meetings',
+      currentIndex: 4,
       body: Column(children: [
         Padding(padding: const EdgeInsets.all(8.0), child: Column(children: [
           TextField(controller: _courseId, decoration: const InputDecoration(labelText: 'Course ID (optional)')),

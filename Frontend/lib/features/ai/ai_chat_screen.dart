@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/api.dart';
+import '../../widgets/app_scaffold.dart';
 
 class AIChatScreen extends StatefulWidget {
   const AIChatScreen({super.key});
@@ -34,8 +35,9 @@ class _AIChatScreenState extends State<AIChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('AI Assistant')),
+    return AppScaffold(
+      title: 'AI Assistant',
+      showNavigationBar: false, // Hide navigation bar for AI chat to avoid confusion
       body: Column(children: [
         Expanded(child: ListView.builder(itemCount: _messages.length, itemBuilder: (ctx, i) {
           final m = _messages[i];

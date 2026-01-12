@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../core/api.dart';
+import '../../widgets/app_scaffold.dart';
 import '../courses/course_list.dart';
 import '../resources/resource_list.dart';
 import '../ai/ai_chat_screen.dart';
 import '../chat/room_list.dart';
 import '../meetings/meeting_screen.dart';
-import '../auth/signin.dart';
 
 class DashboardScreen extends StatelessWidget {
   final Map<String, dynamic> profile;
@@ -14,19 +13,10 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final role = profile['role'] ?? 'student';
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Dashboard - ${profile['display_name'] ?? profile['email']}'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await Api.logout();
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SignInScreen()));
-            },
-          )
-        ],
-      ),
+    return AppScaffold(
+      title: 'Dashboard - ${profile['display_name'] ?? profile['email']}',
+      profile: profile,
+      currentIndex: 0,
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
