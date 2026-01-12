@@ -33,7 +33,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
   Future<void> _create() async {
     try {
-      final res = await Api.createMeeting(_courseId.text, _title.text);
+      await Api.createMeeting(_courseId.text, _title.text);
       _title.clear();
       _courseId.clear();
       await _fetch();

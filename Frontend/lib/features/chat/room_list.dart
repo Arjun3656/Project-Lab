@@ -33,7 +33,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
 
   Future<void> _create() async {
     try {
-      final res = await Api.createRoom(_title.text);
+      await Api.createRoom(_title.text);
       _title.clear();
       await _fetch();
     } catch (e) {

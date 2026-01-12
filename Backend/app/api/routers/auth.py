@@ -18,7 +18,7 @@ async def signup(payload: UserCreate, session=Depends(get_session)):
     session.add(user)
     session.commit()
     session.refresh(user)
-    token = create_access_token({"sub": user.id})
+    token = create_access_token({"sub": str(user.id)})
     return {"access_token": token, "token_type": "bearer"}
 
 @router.post('/login', response_model=Token)
@@ -26,7 +26,7 @@ async def login(payload: UserCreate, session=Depends(get_session)):
     user = session.exec(select(User).where(User.email == payload.email)).first()
     if not user or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(401, 'Invalid credentials')
-    token = create_access_token({"sub": user.id})
+    token = create_access_token({"sub": str(user.id)})
     return {"access_token": token, "token_type": "bearer"}
 
 @router.get('/me')

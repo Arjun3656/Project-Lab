@@ -26,7 +26,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     try {
       final res = await Api.getMessages(widget.roomId);
       setState(() => _messages.clear());
-      setState(() => _messages.addAll(res));
+      setState(() => _messages.addAll(List<Map<String,dynamic>>.from(res)));
       // scroll to bottom
       await Future.delayed(const Duration(milliseconds: 100));
       if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
