@@ -16,8 +16,6 @@ class SummarizeIn(BaseModel):
 class PlanIn(BaseModel):
     context: str
 
-DAILY_LIMIT = int(__import__('os').getenv('AI_DAILY_LIMIT', '50'))
-
 @router.post('/ask')
 async def ask_ai(payload: AskIn, user=Depends(get_current_user)):
     uid = getattr(user, 'id', None)
@@ -53,6 +51,11 @@ async def summarize(payload: SummarizeIn, user=Depends(get_current_user)):
     if not uid:
         raise HTTPException(401, 'Unauthorized')
     
+    # Use rate limiter to check and log usage
+    allowed = check_and_increment_usage(str(uid), api='summarize', cost=1)
+    if not allowed:
+        raise HTTPException(429, 'Daily AI limit reached')
+    
     summary = await call_cohere_summarize(payload.text)
     
     # Record usage in Supabase
@@ -74,6 +77,11 @@ async def plan(payload: PlanIn, user=Depends(get_current_user)):
     uid = getattr(user, 'id', None)
     if not uid:
         raise HTTPException(401, 'Unauthorized')
+    
+    # Use rate limiter to check and log usage
+    allowed = check_and_increment_usage(str(uid), api='plan', cost=1)
+    if not allowed:
+        raise HTTPException(429, 'Daily AI limit reached')
     
     plan_text = await call_cohere_plan(payload.context)
     
