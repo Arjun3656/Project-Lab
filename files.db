@@ -1,0 +1,12 @@
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib','lib',1,NULL,0,NULL,NULL);
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib/main.dart','main.dart',0,'.dart',0,NULL,NULL);
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib/core','core',1,NULL,0,NULL,NULL);
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib/core/constants','constants',1,NULL,0,NULL,NULL);
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib/core/constants/api_endpoints.dart','api_endpoints.dart',0,'.dart',0,NULL,NULL);
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib/core/constants/app_colors.dart','app_colors.dart',0,'.dart',0,NULL,NULL);
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib/core/services','services',1,NULL,0,NULL,NULL);
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib/core/services/api_service.dart','api_service.dart',0,'.dart',0,NULL,NULL);
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib/core/services/auth_service.dart','auth_service.dart',0,'.dart',0,NULL,NULL);
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib/core/services/ai_service.dart','ai_service.dart',0,'.dart',0,NULL,NULL);
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib/core/utils','utils',1,NULL,0,NULL,NULL);
+INSERT INTO files (path,name,is_dir,extension,size,modified_at,sha256) VALUES ('lib/core/utils/validators.dart','validators.dart',0,'.dart',0,NULL,NULL);

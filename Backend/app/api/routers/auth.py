@@ -1,0 +1,34 @@
+from fastapi import APIRouter, Depends, HTTPException
+from app.schemas import UserCreate, Token
+from app.auth import get_password_hash, verify_password, create_access_token
+from app.core.security import get_current_user
+from app.db import get_session
+from sqlmodel import select
+from app.models import User
+
+router = APIRouter()
+
+@router.post('/signup', response_model=Token)
+async def signup(payload: UserCreate, session=Depends(get_session)):
+    # check if exists
+    existing = session.exec(select(User).where(User.email == payload.email)).first()
+    if existing:
+        raise HTTPException(400, 'User already exists')
+    user = User(email=payload.email, hashed_password=get_password_hash(payload.password), display_name=payload.display_name, role=payload.role)
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    token = create_access_token({"sub": user.id})
+    return {"access_token": token, "token_type": "bearer"}
+
+@router.post('/login', response_model=Token)
+async def login(payload: UserCreate, session=Depends(get_session)):
+    user = session.exec(select(User).where(User.email == payload.email)).first()
+    if not user or not verify_password(payload.password, user.hashed_password):
+        raise HTTPException(401, 'Invalid credentials')
+    token = create_access_token({"sub": user.id})
+    return {"access_token": token, "token_type": "bearer"}
+
+@router.get('/me')
+async def me(user = Depends(get_current_user)):
+    return {"id": user.id, "email": user.email, "display_name": user.display_name, "role": user.role}

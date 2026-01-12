@@ -1,0 +1,70 @@
+frontend/
+├── lib/
+│   ├── main.dart
+│   │
+│   ├── core/
+│   │   ├── constants/
+│   │   │   ├── api_endpoints.dart
+│   │   │   └── app_colors.dart
+│   │   │
+│   │   ├── services/
+│   │   │   ├── api_service.dart
+│   │   │   ├── auth_service.dart
+│   │   │   └── ai_service.dart
+│   │   │
+│   │   └── utils/
+│   │       └── validators.dart
+│   │
+│   ├── features/
+│   │   ├── auth/
+│   │   │   ├── login_screen.dart
+│   │   │   ├── signup_screen.dart
+│   │   │   └── role_selection.dart
+│   │   │
+│   │   ├── courses/
+│   │   │   ├── course_list.dart
+│   │   │   ├── course_detail.dart
+│   │   │   └── create_course.dart
+│   │   │
+│   │   ├── resources/
+│   │   │   ├── resource_store.dart
+│   │   │   └── upload_resource.dart
+│   │   │
+│   │   ├── ai/
+│   │   │   └── ai_chat_screen.dart
+│   │   │
+│   │   ├── chat/
+│   │   │   └── course_chat.dart
+│   │   │
+│   │   └── meetings/
+│   │       └── meeting_screen.dart
+│   │
+│   ├── models/
+│   │   ├── user_model.dart
+│   │   ├── course_model.dart
+│   │   └── resource_model.dart
+│   │
+│   └── widgets/
+│       ├── custom_button.dart
+│       └── loading_indicator.dart
+│
+└── pubspec.yaml
+
+backend/
+│
+├── app/
+│   ├── main.py
+│   ├── core/
+│   │   ├── config.py
+│   │   ├── supabase_client.py
+│   │   └── security.py
+│   │
+│   ├── api/
+│   │   ├── auth.py
+│   │   └── courses.py
+│   │
+│   └── models/
+│       └── user.py
+│
+├── requirements.txt
+└── .env

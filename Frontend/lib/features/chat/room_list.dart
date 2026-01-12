@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import '../../core/api.dart';
+import 'chat_room.dart';
+
+class RoomListScreen extends StatefulWidget {
+  const RoomListScreen({super.key});
+
+  @override
+  _RoomListScreenState createState() => _RoomListScreenState();
+}
+
+class _RoomListScreenState extends State<RoomListScreen> {
+  List<dynamic> _rooms = [];
+  bool _loading = false;
+  final _title = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  Future<void> _fetch() async {
+    setState(() => _loading = true);
+    try {
+      final res = await Api.getRooms();
+      setState(() => _rooms = res);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+    }
+    setState(() => _loading = false);
+  }
+
+  Future<void> _create() async {
+    try {
+      final res = await Api.createRoom(_title.text);
+      _title.clear();
+      await _fetch();
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Create error: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Rooms')),
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.all(8.0), child: Row(children: [
+          Expanded(child: TextField(controller: _title, decoration: const InputDecoration(labelText: 'Room Title'))),
+          ElevatedButton(onPressed: _create, child: const Text('Create'))
+        ])),
+        _loading ? const LinearProgressIndicator() : Expanded(child: ListView.builder(itemCount: _rooms.length, itemBuilder: (ctx, i) {
+          final r = _rooms[i];
+          return ListTile(title: Text(r['title'] ?? ''), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(roomId: r['id']))));
+        }))
+      ]),
+    );
+  }
+}
