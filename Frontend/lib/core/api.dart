@@ -81,13 +81,22 @@ class Api {
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
+  static bool mockMode = false;
   static Future<Map<String, dynamic>> askAI(String prompt) async {
+    if (mockMode) {
+      await Future.delayed(const Duration(milliseconds: 50));
+      return {'answer': 'Mock AI response for: $prompt'};
+    }
     try {
       final res = await http.post(Uri.parse('$baseUrl/ai/ask'), headers: _headers(), body: jsonEncode({'prompt': prompt}));
-      return jsonDecode(res.body) as Map<String, dynamic>;
-    } catch (_) {
-      // mock response
-      return {'answer': 'Mock AI response for: $prompt'};
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      // backend returns {'answer': <str>} or {'result': {...}}
+      if (body.containsKey('answer')) return {'answer': body['answer']};
+      if (body.containsKey('result')) return {'answer': (body['result'] is Map && body['result']['answer'] != null) ? body['result']['answer'] : body['result'].toString()};
+      return body;
+    } catch (e) {
+      // graceful fallback
+      return {'answer': 'Error: $e'};
     }
   }
 
@@ -140,5 +149,18 @@ class Api {
     if (res.statusCode >= 400) throw Exception('Error ${res.statusCode}: ${res.body}');
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
+
+  // Admin
+  static Future<Map<String, dynamic>> getAiUsage({String? userId, int days = 1}) async {
+    if (mockMode) {
+      await Future.delayed(const Duration(milliseconds: 50));
+      return {'range': {'start': '2026-01-01', 'end': '2026-01-02'}, 'totals': {userId ?? 'u1': 12}};
+    }
+    final q = userId != null ? '?user_id=$userId&days=$days' : '?days=$days';
+    final res = await http.get(Uri.parse('$baseUrl/admin/ai/usage$q'), headers: _headers());
+    if (res.statusCode >= 400) throw Exception('Error ${res.statusCode}: ${res.body}');
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
 }
+
 

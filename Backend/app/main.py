@@ -24,12 +24,13 @@ app.include_router(courses.router, prefix="/courses", tags=["courses"])
 
 # additional routers
 from app.api.routers import resources, ai, chat, meetings, users
+from app.api import admin
 app.include_router(resources.router, prefix="/resources", tags=["resources"])
 app.include_router(ai.router, prefix="/ai", tags=["ai"])
 app.include_router(chat.router, prefix="/chat", tags=["chat"])
 app.include_router(meetings.router, prefix="/meetings", tags=["meetings"])
 app.include_router(users.router, prefix="/users", tags=["users"])
-
+app.include_router(admin.router, prefix="/admin", tags=["admin"])
 @app.get("/health")
 def health():
     return {"status": "ok"}

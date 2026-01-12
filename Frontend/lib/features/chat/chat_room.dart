@@ -12,6 +12,7 @@ class ChatRoomScreen extends StatefulWidget {
 class _ChatRoomScreenState extends State<ChatRoomScreen> {
   final _messages = <Map<String,dynamic>>[];
   final _controller = TextEditingController();
+  final _scroll = ScrollController();
   bool _loading = false;
 
   @override
@@ -26,21 +27,29 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       final res = await Api.getMessages(widget.roomId);
       setState(() => _messages.clear());
       setState(() => _messages.addAll(res));
+      // scroll to bottom
+      await Future.delayed(const Duration(milliseconds: 100));
+      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
     setState(() => _loading = false);
   }
 
+  bool _sending = false;
+
   Future<void> _send() async {
     if (_controller.text.trim().isEmpty) return;
     final content = _controller.text.trim();
     _controller.clear();
+    setState(() => _sending = true);
     try {
       await Api.postMessage(widget.roomId, content);
       await _fetch();
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Send error: $e')));
+    } finally {
+      setState(() => _sending = false);
     }
   }
 
@@ -50,13 +59,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       appBar: AppBar(title: const Text('Course Chat')),
       body: Column(children: [
         if (_loading) const LinearProgressIndicator(),
-        Expanded(child: ListView.builder(itemCount: _messages.length, itemBuilder: (ctx, i) {
+        Expanded(child: ListView.builder(controller: _scroll, itemCount: _messages.length, itemBuilder: (ctx, i) {
           final m = _messages[i];
-          return ListTile(title: Text(m['content'] ?? ''), subtitle: Text(m['created_at'] ?? ''));
+          final sender = m['sender_id'] ?? 'Unknown';
+          final ts = m['created_at'] ?? '';
+          return ListTile(
+            title: Text(m['content'] ?? ''),
+            subtitle: Text('$sender • $ts'),
+          );
         })),
+
         Padding(padding: const EdgeInsets.all(8.0), child: Row(children: [
           Expanded(child: TextField(controller: _controller, decoration: const InputDecoration(hintText: 'Message...'))),
-          IconButton(icon: const Icon(Icons.send), onPressed: _send)
+          IconButton(icon: _sending ? const SizedBox(width:24,height:24,child:CircularProgressIndicator(strokeWidth:2)) : const Icon(Icons.send), onPressed: _sending ? null : _send)
         ]))
       ]),
     );
