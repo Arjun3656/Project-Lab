@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from app.core.security import require_role
+from app.core.security import get_current_user, require_role
 from app.services.supabase_service import supabase_service
 from typing import List, Optional
 
@@ -32,7 +32,7 @@ async def create_course(
 async def list_courses(
     public_only: bool = True,
     teacher_id: Optional[str] = None,
-    user=Depends(require_role("student"))
+    user=Depends(get_current_user)
 ):
     """List courses with optional filtering"""
     try:
@@ -54,7 +54,7 @@ async def list_courses(
 @router.get("/{course_id}")
 async def get_course(
     course_id: str,
-    user=Depends(require_role("student"))
+    user=Depends(get_current_user)
 ):
     """Get a specific course by ID"""
     try:
