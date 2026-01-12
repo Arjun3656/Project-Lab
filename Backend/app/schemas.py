@@ -7,6 +7,10 @@ class UserCreate(BaseModel):
     display_name: Optional[str] = None
     role: str = "student"
 
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"

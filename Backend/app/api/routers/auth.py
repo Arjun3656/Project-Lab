@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
-from app.schemas import UserCreate, Token
+from sqlmodel import select
+from app.db import get_session
+from app.models import User
+from app.schemas import UserCreate, UserLogin, Token
 from app.auth import get_password_hash, verify_password, create_access_token
 from app.core.security import get_current_user
-from app.db import get_session
-from sqlmodel import select
-from app.models import User
+from app.services.supabase_service import supabase_service
 
 router = APIRouter()
 
@@ -22,7 +23,7 @@ async def signup(payload: UserCreate, session=Depends(get_session)):
     return {"access_token": token, "token_type": "bearer"}
 
 @router.post('/login', response_model=Token)
-async def login(payload: UserCreate, session=Depends(get_session)):
+async def login(payload: UserLogin, session=Depends(get_session)):
     user = session.exec(select(User).where(User.email == payload.email)).first()
     if not user or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(401, 'Invalid credentials')

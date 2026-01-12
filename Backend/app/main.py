@@ -1,12 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.routers import auth, courses
-from app.db import create_db_and_tables
 from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    create_db_and_tables()
+    # Supabase handles database creation automatically
     yield
 
 app = FastAPI(title="AI Education Sample API", lifespan=lifespan)

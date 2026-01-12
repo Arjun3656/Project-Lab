@@ -21,5 +21,14 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+        
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        # Load from environment variables if not set
+        import os
+        if not self.SUPABASE_URL:
+            self.SUPABASE_URL = os.getenv("SUPABASE_URL")
+        if not self.SUPABASE_KEY:
+            self.SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 
 settings = Settings()

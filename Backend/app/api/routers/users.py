@@ -1,9 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from app.core.security import get_current_user
-from app.db import get_session
-from app.models import User
-from sqlmodel import select
+from app.services.supabase_service import supabase_service
 
 router = APIRouter()
 
@@ -12,31 +10,48 @@ class UserUpdate(BaseModel):
     avatar_url: str | None = None
 
 @router.patch('/me')
-async def update_me(payload: UserUpdate, user=Depends(get_current_user), session=Depends(get_session)):
-    # user can be SimpleNamespace (supabase) or local User model
-    if hasattr(user, 'id') and isinstance(user.id, str):
-        # local User model
-        u = session.get(User, user.id)
-        if not u:
-            raise HTTPException(404, 'User not found')
+async def update_me(payload: UserUpdate, user=Depends(get_current_user)):
+    """Update current user profile"""
+    try:
+        # Update user profile in Supabase
+        updates = {}
         if payload.display_name is not None:
-            u.display_name = payload.display_name
-        session.add(u)
-        session.commit()
-        session.refresh(u)
-        return {"id": u.id, "email": u.email, "display_name": u.display_name, "role": u.role}
-    else:
-        # Supabase profile: proxy the update via REST
-        from app.core.config import settings
-        import httpx
-        url = f"{settings.SUPABASE_URL}/rest/v1/profiles?id=eq.{user.id}"
-        headers = {"apikey": settings.SUPABASE_KEY, "Authorization": f"Bearer {settings.SUPABASE_KEY}", "Content-Type": "application/json"}
-        body = {}
-        if payload.display_name is not None:
-            body['display_name'] = payload.display_name
+            updates['display_name'] = payload.display_name
         if payload.avatar_url is not None:
-            body['avatar_url'] = payload.avatar_url
-        async with httpx.AsyncClient() as c:
-            r = await c.patch(url, headers=headers, json=body, timeout=10.0)
-            r.raise_for_status()
-        return body
+            updates['avatar_url'] = payload.avatar_url
+        
+        if updates:
+            await supabase_service.update_user(user.id, updates)
+        
+        # Return updated user info
+        return {
+            "id": user.id,
+            "email": user.email,
+            "display_name": updates.get('display_name', user.display_name),
+            "role": user.role,
+            "avatar_url": updates.get('avatar_url', getattr(user, 'avatar_url', None))
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update profile: {str(e)}")
+
+@router.get('/me')
+async def get_me(user=Depends(get_current_user)):
+    """Get current user profile"""
+    try:
+        # Get user from Supabase
+        user_data = await supabase_service.get_user_by_id(user.id)
+        if not user_data:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        return {
+            "id": user_data['id'],
+            "email": user_data['email'],
+            "display_name": user_data.get('display_name'),
+            "role": user_data['role'],
+            "avatar_url": user_data.get('avatar_url'),
+            "created_at": user_data.get('created_at')
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch profile: {str(e)}")

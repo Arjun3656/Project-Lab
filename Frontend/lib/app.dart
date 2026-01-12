@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'features/auth/signin.dart';
+import 'core/theme/app_theme.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/signup_screen.dart';
 import 'features/ai/ai_screen.dart';
@@ -18,10 +18,10 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'AI Education App - Sample',
-      theme: ThemeData(primarySwatch: Colors.indigo),
+      theme: AppTheme.lightTheme,
       initialRoute: '/',
       routes: {
-        '/': (ctx) => const SignInScreen(),
+        '/': (ctx) => const LoginScreen(),
         '/login': (ctx) => const LoginScreen(),
         '/signup': (ctx) => const SignupScreen(),
         '/ai': (ctx) => const AIScreen(),

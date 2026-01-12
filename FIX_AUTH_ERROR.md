@@ -98,6 +98,19 @@ python scripts/e2e_smoke.py
 - ✅ POST /auth/login → 200 OK  
 - ✅ GET /auth/me → 200 OK
 - ✅ POST /ai/ask → 200 OK
+
+---
+
+## 🔄 Refactoring Update (Latest)
+
+The login endpoint has been refactored to use a dedicated `UserLogin` schema, removing the need to send dummy `display_name` and `role` fields from the frontend.
+
+### Backend Changes
+- Added `UserLogin` schema in `schemas.py`
+- Updated `/auth/login` endpoint to use `UserLogin`
+
+### Frontend Changes
+- Updated `Api.login` in `lib/core/api.dart` to only send `email` and `password`.
 - ✅ POST /chat/ → 200 OK
 - ✅ GET /chat/{id}/messages → 200 OK
 
