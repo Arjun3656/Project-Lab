@@ -3,7 +3,8 @@ import '../../core/api.dart';
 import '../../widgets/app_scaffold.dart';
 
 class MeetingScreen extends StatefulWidget {
-  const MeetingScreen({super.key});
+  final Map<String, dynamic>? profile;
+  MeetingScreen({super.key, this.profile});
 
   @override
   _MeetingScreenState createState() => _MeetingScreenState();
@@ -45,9 +46,13 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Use profile from widget or route arguments
+    final profile = widget.profile ?? (ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?);
+    
     return AppScaffold(
       title: 'Meetings',
       currentIndex: 4,
+      profile: profile,
       body: Column(children: [
         Padding(padding: const EdgeInsets.all(8.0), child: Column(children: [
           TextField(controller: _courseId, decoration: const InputDecoration(labelText: 'Course ID (optional)')),

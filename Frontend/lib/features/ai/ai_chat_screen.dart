@@ -35,9 +35,13 @@ class _AIChatScreenState extends State<AIChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Get profile from route arguments or fetch it
+    final profile = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    
     return AppScaffold(
       title: 'AI Assistant',
       showNavigationBar: false, // Hide navigation bar for AI chat to avoid confusion
+      profile: profile,
       body: Column(children: [
         Expanded(child: ListView.builder(itemCount: _messages.length, itemBuilder: (ctx, i) {
           final m = _messages[i];

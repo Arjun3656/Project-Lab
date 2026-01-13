@@ -6,4 +6,4 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.init();
   runApp(const MyApp());
-} 
+}

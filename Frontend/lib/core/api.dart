@@ -48,18 +48,92 @@ class Api {
     await AuthStorage.deleteToken();
   }
 
-  static Future<List<dynamic>> getCourses() async {
-    final res = await http.get(Uri.parse('$baseUrl/courses'), headers: _headers());
-    return jsonDecode(res.body) as List<dynamic>;
+  static Future<List<dynamic>> getCourses({String? category, String? level, String? sortBy, String? search}) async {
+    final queryParams = <String, String>{};
+    if (category != null) queryParams['category'] = category;
+    if (level != null) queryParams['level'] = level;
+    if (sortBy != null) queryParams['sort_by'] = sortBy;
+    if (search != null) queryParams['search'] = search;
+    
+    final uri = Uri.parse('$baseUrl/courses').replace(queryParameters: queryParams);
+    final res = await http.get(uri, headers: _headers());
+    if (res.statusCode >= 400) throw Exception('Error ${res.statusCode}: ${res.body}');
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return body['courses'] as List<dynamic>;
   }
 
-  static Future<Map<String, dynamic>> createCourse(String title, String description, bool isPublic) async {
+  static Future<List<dynamic>> getPopularCourses({int limit = 10}) async {
+    final res = await http.get(Uri.parse('$baseUrl/courses/popular?limit=$limit'), headers: _headers());
+    if (res.statusCode >= 400) throw Exception('Error ${res.statusCode}: ${res.body}');
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return body['courses'] as List<dynamic>;
+  }
+
+  static Future<Map<String, dynamic>> getCourse(String courseId) async {
+    final res = await http.get(Uri.parse('$baseUrl/courses/$courseId'), headers: _headers());
+    if (res.statusCode >= 400) throw Exception('Error ${res.statusCode}: ${res.body}');
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return body['course'] as Map<String, dynamic>;
+  }
+
+  static Future<Map<String, dynamic>> createCourse(String title, String description, {
+    bool isPublic = true,
+    String? category,
+    String? imageUrl,
+    double? price,
+    double? durationHours,
+    String? level,
+    bool published = false,
+  }) async {
     final res = await http.post(Uri.parse('$baseUrl/courses'), headers: _headers(), body: jsonEncode({
       'title': title,
       'description': description,
       'public': isPublic,
+      'category': category,
+      'image_url': imageUrl,
+      'price': price,
+      'duration_hours': durationHours,
+      'level': level,
+      'published': published,
     }));
+    if (res.statusCode >= 400) throw Exception('Error ${res.statusCode}: ${res.body}');
     return jsonDecode(res.body);
+  }
+
+  static Future<Map<String, dynamic>> enrollInCourse(String courseId) async {
+    final res = await http.post(Uri.parse('$baseUrl/courses/$courseId/enroll'), headers: _headers());
+    if (res.statusCode >= 400) throw Exception('Error ${res.statusCode}: ${res.body}');
+    return jsonDecode(res.body);
+  }
+
+  static Future<List<dynamic>> getMyEnrolledCourses() async {
+    final res = await http.get(Uri.parse('$baseUrl/courses/my/enrolled'), headers: _headers());
+    if (res.statusCode >= 400) throw Exception('Error ${res.statusCode}: ${res.body}');
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return body['courses'] as List<dynamic>;
+  }
+
+  static Future<Map<String, dynamic>> rateCourse(String courseId, int rating, {String? review}) async {
+    final res = await http.post(Uri.parse('$baseUrl/courses/$courseId/rate'), headers: _headers(), body: jsonEncode({
+      'rating': rating,
+      'review': review,
+    }));
+    if (res.statusCode >= 400) throw Exception('Error ${res.statusCode}: ${res.body}');
+    return jsonDecode(res.body);
+  }
+
+  static Future<List<dynamic>> getCourseRatings(String courseId) async {
+    final res = await http.get(Uri.parse('$baseUrl/courses/$courseId/ratings'), headers: _headers());
+    if (res.statusCode >= 400) throw Exception('Error ${res.statusCode}: ${res.body}');
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return body['ratings'] as List<dynamic>;
+  }
+
+  static Future<List<dynamic>> getCourseLessons(String courseId) async {
+    final res = await http.get(Uri.parse('$baseUrl/courses/$courseId/lessons'), headers: _headers());
+    if (res.statusCode >= 400) throw Exception('Error ${res.statusCode}: ${res.body}');
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return body['lessons'] as List<dynamic>;
   }
 
   static Future<Map<String, dynamic>> me() async {

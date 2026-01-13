@@ -34,9 +34,18 @@ class MyApp extends StatelessWidget {
           final profile = ModalRoute.of(ctx)?.settings.arguments as Map<String, dynamic>?;
           return CourseListScreen(profile: profile ?? {});
         },
-        '/resources': (ctx) => const ResourceListScreen(),
-        '/chat': (ctx) => const RoomListScreen(),
-        '/meetings': (ctx) => const MeetingScreen(),
+        '/resources': (ctx) {
+          final profile = ModalRoute.of(ctx)?.settings.arguments as Map<String, dynamic>?;
+          return ResourceListScreen(profile: profile);
+        },
+        '/chat': (ctx) {
+          final profile = ModalRoute.of(ctx)?.settings.arguments as Map<String, dynamic>?;
+          return RoomListScreen(profile: profile);
+        },
+        '/meetings': (ctx) {
+          final profile = ModalRoute.of(ctx)?.settings.arguments as Map<String, dynamic>?;
+          return MeetingScreen(profile: profile);
+        },
       },
     );
   }

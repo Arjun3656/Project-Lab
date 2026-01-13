@@ -1,5 +1,6 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
+from datetime import datetime
 
 class UserCreate(BaseModel):
     email: str
@@ -53,7 +54,6 @@ class EnrollmentRead(BaseModel):
     completed: bool
 
 class CourseRatingCreate(BaseModel):
-    course_id: str
     rating: int = Field(ge=1, le=5)
     review: Optional[str] = None
 

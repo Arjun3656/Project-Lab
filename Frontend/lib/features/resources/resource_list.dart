@@ -3,7 +3,8 @@ import '../../core/api.dart';
 import '../../widgets/app_scaffold.dart';
 
 class ResourceListScreen extends StatefulWidget {
-  const ResourceListScreen({super.key});
+  final Map<String, dynamic>? profile;
+  ResourceListScreen({super.key, this.profile});
 
   @override
   _ResourceListScreenState createState() => _ResourceListScreenState();
@@ -32,9 +33,13 @@ class _ResourceListScreenState extends State<ResourceListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Use profile from widget or route arguments
+    final profile = widget.profile ?? (ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?);
+    
     return AppScaffold(
       title: 'Resources',
       currentIndex: 2,
+      profile: profile,
       body: _loading ? const Center(child: CircularProgressIndicator()) : ListView.builder(itemCount: _resources.length, itemBuilder: (ctx, i) {
         final res = _resources[i];
         return ListTile(title: Text(res['title'] ?? 'Untitled'), subtitle: Text(res['description'] ?? ''));

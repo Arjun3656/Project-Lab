@@ -4,7 +4,13 @@ from datetime import datetime, date
 from sqlalchemy import Column, JSON
 import uuid
 
+# Use extend_existing=True in __table_args__ to allow tables to be redefined
+# if they already exist. This prevents errors when models are imported from
+# both models.py and models/ package.
+
 class User(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     email: str
     hashed_password: str
@@ -13,6 +19,8 @@ class User(SQLModel, table=True):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class Course(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     title: str
     description: Optional[str] = None
@@ -30,6 +38,8 @@ class Course(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
 class Resource(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     title: str
     description: Optional[str] = None
@@ -40,12 +50,16 @@ class Resource(SQLModel, table=True):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class AIUsage(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     user_id: Optional[str] = None
     period_start: Optional[date] = Field(default_factory=lambda: datetime.utcnow().date())
     usage_count: int = 0
 
 class AIRequest(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     user_id: Optional[str] = None
     prompt: Optional[str] = None
@@ -55,6 +69,8 @@ class AIRequest(SQLModel, table=True):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class ChatRoom(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     course_id: Optional[str] = None
     title: Optional[str] = None
@@ -62,6 +78,8 @@ class ChatRoom(SQLModel, table=True):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class Message(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     room_id: Optional[str] = None
     sender_id: Optional[str] = None
@@ -70,6 +88,8 @@ class Message(SQLModel, table=True):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class Meeting(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     course_id: Optional[str] = None
     title: Optional[str] = None
@@ -79,6 +99,8 @@ class Meeting(SQLModel, table=True):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class Enrollment(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     course_id: str
     student_id: str
@@ -88,6 +110,8 @@ class Enrollment(SQLModel, table=True):
     completed_at: Optional[datetime] = None
 
 class CourseProgress(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     enrollment_id: str
     lesson_id: Optional[str] = None
@@ -96,6 +120,8 @@ class CourseProgress(SQLModel, table=True):
     time_spent_minutes: float = 0.0
 
 class CourseRating(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     course_id: str
     user_id: str
@@ -104,6 +130,8 @@ class CourseRating(SQLModel, table=True):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class Lesson(SQLModel, table=True):
+    __table_args__ = {'extend_existing': True}
+    
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     course_id: str
     title: str

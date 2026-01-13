@@ -29,6 +29,18 @@ class AppScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.more_horiz), // 3 dots icon
+            tooltip: 'Menu',
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                builder: (ctx) => _buildTopMenu(context),
+              );
+            },
+          ),
+        ),
         title: Text(title),
         actions: actions ?? [
           IconButton(
@@ -47,6 +59,56 @@ class AppScaffold extends StatelessWidget {
       bottomNavigationBar: showNavigationBar ? _buildBottomNavigationBar(context) : null,
       floatingActionButton: _buildFloatingAIButton(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    );
+  }
+
+  Widget _buildTopMenu(BuildContext context) {
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.dashboard),
+            title: const Text('Dashboard'),
+            onTap: () {
+              Navigator.pop(context);
+              _handleNavigation(context, 0);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.book),
+            title: const Text('Courses'),
+            onTap: () {
+              Navigator.pop(context);
+              _handleNavigation(context, 1);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.folder),
+            title: const Text('Resources'),
+            onTap: () {
+              Navigator.pop(context);
+              _handleNavigation(context, 2);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.chat),
+            title: const Text('Chat'),
+            onTap: () {
+              Navigator.pop(context);
+              _handleNavigation(context, 3);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.video_call),
+            title: const Text('Meetings'),
+            onTap: () {
+              Navigator.pop(context);
+              _handleNavigation(context, 4);
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -95,24 +157,34 @@ class AppScaffold extends StatelessWidget {
     );
   }
 
-  void _handleNavigation(BuildContext context, int index) {
+  void _handleNavigation(BuildContext context, int index) async {
     if (index == currentIndex) return;
+
+    // Get profile from current route or fetch from API
+    Map<String, dynamic>? navProfile = profile;
+    if (navProfile == null) {
+      try {
+        navProfile = await Api.me();
+      } catch (e) {
+        // If can't get profile, navigate without it
+      }
+    }
 
     switch (index) {
       case 0:
-        Navigator.pushReplacementNamed(context, '/dashboard', arguments: profile);
+        Navigator.pushReplacementNamed(context, '/dashboard', arguments: navProfile);
         break;
       case 1:
-        Navigator.pushReplacementNamed(context, '/courses', arguments: profile);
+        Navigator.pushReplacementNamed(context, '/courses', arguments: navProfile);
         break;
       case 2:
-        Navigator.pushReplacementNamed(context, '/resources');
+        Navigator.pushReplacementNamed(context, '/resources', arguments: navProfile);
         break;
       case 3:
-        Navigator.pushReplacementNamed(context, '/chat');
+        Navigator.pushReplacementNamed(context, '/chat', arguments: navProfile);
         break;
       case 4:
-        Navigator.pushReplacementNamed(context, '/meetings');
+        Navigator.pushReplacementNamed(context, '/meetings', arguments: navProfile);
         break;
     }
   }

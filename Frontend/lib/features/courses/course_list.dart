@@ -1,5 +1,6 @@
+import '../../widgets/app_scaffold.dart';
+import '../../core/api.dart';
 import 'package:flutter/material.dart';
-import '../../core/constants/app_colors.dart';
 import 'widgets/search_filter_bar.dart';
 import 'widgets/category_selector.dart';
 import 'widgets/continue_learning_card.dart';
@@ -17,99 +18,126 @@ class CourseListScreen extends StatefulWidget {
 class _CourseListScreenState extends State<CourseListScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'All';
+  String _sortBy = 'popular';
+  bool _isLoading = true;
+  bool _isLoadingPopular = true;
+  List<dynamic> _courses = [];
+  List<dynamic> _popularCourses = [];
+  List<dynamic> _enrolledCourses = [];
+  String? _error;
 
-  // Mock Data
   final List<String> _categories = [
     'All', 'Physics', 'Chemistry', 'Mathematics', 'Computer Science', 'AI / ML', 'Govt Exams'
   ];
 
-  final List<Map<String, dynamic>> _continueLearning = [
-    {
-      'title': 'Advanced Physics: Quantum Mechanics',
-      'lastLesson': 'Lesson 4: Wave-Particle Duality',
-      'progress': 0.65,
-      'image': 'https://images.unsplash.com/photo-1636466497217-26a8cbeaf0aa?q=80&w=2874&auto=format&fit=crop',
-    },
-    {
-      'title': 'Calculus II: Integration',
-      'lastLesson': 'Lesson 2: Integration by Parts',
-      'progress': 0.3,
-      'image': 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?q=80&w=2960&auto=format&fit=crop',
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadCourses();
+    _loadPopularCourses();
+    if (widget.profile['role'] == 'student') {
+      _loadEnrolledCourses();
+    }
+    _searchController.addListener(_onSearchChanged);
+  }
 
-  final List<Map<String, dynamic>> _courses = [
-    {
-      'title': 'Machine Learning A-Z: Hands-On Python',
-      'instructor': 'Dr. Angela Yu',
-      'rating': '4.8',
-      'duration': '42h 30m',
-      'level': 'Beginner',
-      'students': 15400,
-      'image': 'https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?q=80&w=2940&auto=format&fit=crop',
-      'status': 'Bestseller',
-      'category': 'AI / ML',
-      'description': 'Master Machine Learning on Python & R. Have a great intuition of many Machine Learning models.',
-    },
-    {
-      'title': 'Complete JEE Main Physics Bootcamp',
-      'instructor': 'H.C. Verma',
-      'rating': '4.9',
-      'duration': '60h 15m',
-      'level': 'Advanced',
-      'students': 8900,
-      'image': 'https://images.unsplash.com/photo-1632571401005-458e9d244591?q=80&w=2942&auto=format&fit=crop',
-      'status': 'Popular',
-      'category': 'Physics',
-      'description': 'Comprehensive physics course for JEE Main aspirants covering all key concepts.',
-    },
-    {
-      'title': 'Organic Chemistry Masterclass',
-      'instructor': 'Prof. Dave',
-      'rating': '4.7',
-      'duration': '28h 45m',
-      'level': 'Intermediate',
-      'students': 5600,
-      'image': 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?q=80&w=2940&auto=format&fit=crop',
-      'status': null,
-      'category': 'Chemistry',
-      'description': 'Master Organic Chemistry with this in-depth course. Perfect for college students.',
-    },
-    {
-      'title': 'Flutter & Dart: The Complete Guide',
-      'instructor': 'Maximilian',
-      'rating': '4.8',
-      'duration': '35h 10m',
-      'level': 'Beginner',
-      'students': 12300,
-      'image': 'https://images.unsplash.com/photo-1617042375876-a72e3c892672?q=80&w=2946&auto=format&fit=crop',
-      'status': 'New',
-      'category': 'Computer Science',
-    },
-    {
-      'title': 'Mathematics for Machine Learning',
-      'instructor': 'Imperial College London',
-      'rating': '4.6',
-      'duration': '18h 20m',
-      'level': 'Intermediate',
-      'students': 3400,
-      'image': 'https://images.unsplash.com/photo-1509228468518-180dd4864904?q=80&w=2940&auto=format&fit=crop',
-      'status': null,
-      'category': 'Mathematics',
-    },
-    {
-      'title': 'NDA Exam Preparation Strategy',
-      'instructor': 'Major General S.K.',
-      'rating': '4.9',
-      'duration': '12h 00m',
-      'level': 'Beginner',
-      'students': 21000,
-      'image': 'https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?q=80&w=2874&auto=format&fit=crop',
-      'status': 'Govt Exam',
-      'category': 'Govt Exams',
-      'description': 'Strategic preparation guide for NDA exam aspirants by retired Major General.',
-    },
-  ];
+  @override
+  void dispose() {
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged() {
+    // Debounce search - reload after user stops typing
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (_searchController.text.length >= 3 || _searchController.text.isEmpty) {
+        _loadCourses();
+      }
+    });
+  }
+
+  Future<void> _loadCourses() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final courses = await Api.getCourses(
+        category: _selectedCategory == 'All' ? null : _selectedCategory,
+        sortBy: _sortBy,
+        search: _searchController.text.isEmpty ? null : _searchController.text,
+      );
+      setState(() {
+        _courses = courses;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadPopularCourses() async {
+    setState(() {
+      _isLoadingPopular = true;
+    });
+
+    try {
+      final courses = await Api.getPopularCourses(limit: 5);
+      setState(() {
+        _popularCourses = courses;
+        _isLoadingPopular = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoadingPopular = false;
+      });
+    }
+  }
+
+  Future<void> _loadEnrolledCourses() async {
+    try {
+      final courses = await Api.getMyEnrolledCourses();
+      setState(() {
+        _enrolledCourses = courses;
+      });
+    } catch (e) {
+      // Silently fail - not critical
+    }
+  }
+
+  String _formatDuration(double? hours) {
+    if (hours == null) return 'N/A';
+    if (hours < 1) {
+      return '${(hours * 60).round()}m';
+    }
+    final h = hours.floor();
+    final m = ((hours - h) * 60).round();
+    return m > 0 ? '${h}h ${m}m' : '${h}h';
+  }
+
+  Map<String, dynamic> _formatCourseForCard(dynamic course) {
+    return {
+      'id': course['id'],
+      'title': course['title'] ?? '',
+      'instructor': course['teacher_name'] ?? 'Unknown',
+      'rating': course['rating']?.toStringAsFixed(1) ?? '0.0',
+      'duration': _formatDuration(course['duration_hours']),
+      'level': course['level'] ?? 'Beginner',
+      'students': course['enrollment_count'] ?? 0,
+      'image': course['image_url'] ?? 'https://images.unsplash.com/photo-1509228468518-180dd4864904?q=80&w=2940&auto=format&fit=crop',
+      'status': course['enrollment_count'] != null && course['enrollment_count'] > 1000 ? 'Popular' : null,
+      'category': course['category'] ?? 'General',
+      'description': course['description'] ?? '',
+      'price': course['price'] ?? 0.0,
+      'enrolled': course['enrolled'] ?? false,
+      'progress': course['progress'] ?? 0.0,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -117,189 +145,296 @@ class _CourseListScreenState extends State<CourseListScreen> {
         ? _courses
         : _courses.where((c) => c['category'] == _selectedCategory).toList();
 
-    return Scaffold(
-      backgroundColor: Colors.grey.shade50,
-      appBar: AppBar(
-        title: const Text('Courses', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: false,
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {},
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              backgroundColor: AppColors.primary,
-              radius: 18,
-              child: Text(
-                (widget.profile['display_name'] ?? 'U')[0].toUpperCase(),
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 16, bottom: 24),
+    return AppScaffold(
+      title: 'Courses',
+      profile: widget.profile,
+      currentIndex: 1,
+      body: _error != null && _courses.isEmpty
+          ? Center(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SearchFilterBar(
-                    controller: _searchController,
-                    onFilterTap: () {
-                      // Show filter modal
-                    },
+                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                  const SizedBox(height: 16),
+                  Text('Error: $_error'),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _loadCourses,
+                    child: const Text('Retry'),
                   ),
-                  const SizedBox(height: 24),
-                  CategorySelector(
-                    categories: _categories,
-                    onSelected: (category) {
-                      setState(() => _selectedCategory = category);
-                    },
-                  ),
-                  const SizedBox(height: 32),
-                  
-                  // Continue Learning Section
-                  if (_selectedCategory == 'All') ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Continue Learning',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () {},
-                            child: const Text('See All', style: TextStyle(color: AppColors.primary)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      height: 120,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: _continueLearning.length,
-                        itemBuilder: (context, index) {
-                          final item = _continueLearning[index];
-                          return ContinueLearningCard(
-                            title: item['title'],
-                            lastLesson: item['lastLesson'],
-                            progress: item['progress'],
-                            imageUrl: item['image'],
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    
-                    // Recommended Section
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          const Text(
-                            'Recommended for You',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              gradient: AppColors.primaryGradient,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Text(
-                              'AI Pick',
-                              style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
                 ],
               ),
-            ),
-          ),
-          
-          // Courses Grid
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 300,
-                childAspectRatio: 0.75,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 24,
-              ),
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final course = filteredCourses[index];
-                  return GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => CourseDetailScreen(course: course),
-                        ),
-                      );
-                    },
-                    child: CourseCard(
-                      title: course['title'],
-                      instructor: course['instructor'],
-                      rating: course['rating'],
-                      duration: course['duration'],
-                      level: course['level'],
-                      students: course['students'],
-                      imageUrl: course['image'],
-                      status: course['status'],
-                    ),
-                  );
-                },
-                childCount: filteredCourses.length,
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 40)),
-        ],
-      ),
-      floatingActionButton: widget.profile['role'] == 'teacher'
-          ? FloatingActionButton.extended(
-              onPressed: () {
-                // Navigate to create course
-              },
-              backgroundColor: AppColors.primary,
-              icon: const Icon(Icons.add, color: Colors.white),
-              label: const Text('Create Course', style: TextStyle(color: Colors.white)),
             )
-          : FloatingActionButton(
-              onPressed: () {
-                // Ask AI about courses
-              },
-              backgroundColor: AppColors.accent,
-              child: const Icon(Icons.auto_awesome, color: Colors.white),
+          : CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 16, bottom: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SearchFilterBar(
+                          controller: _searchController,
+                          onFilterTap: () {
+                            showModalBottomSheet(
+                              context: context,
+                              builder: (context) => Container(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text('Sort By', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                                    const SizedBox(height: 16),
+                                    RadioListTile<String>(
+                                      title: const Text('Popular'),
+                                      value: 'popular',
+                                      groupValue: _sortBy,
+                                      onChanged: (value) {
+                                        setState(() => _sortBy = value!);
+                                        _loadCourses();
+                                        Navigator.pop(context);
+                                      },
+                                    ),
+                                    RadioListTile<String>(
+                                      title: const Text('Rating'),
+                                      value: 'rating',
+                                      groupValue: _sortBy,
+                                      onChanged: (value) {
+                                        setState(() => _sortBy = value!);
+                                        _loadCourses();
+                                        Navigator.pop(context);
+                                      },
+                                    ),
+                                    RadioListTile<String>(
+                                      title: const Text('Newest'),
+                                      value: 'newest',
+                                      groupValue: _sortBy,
+                                      onChanged: (value) {
+                                        setState(() => _sortBy = value!);
+                                        _loadCourses();
+                                        Navigator.pop(context);
+                                      },
+                                    ),
+                                    RadioListTile<String>(
+                                      title: const Text('Price'),
+                                      value: 'price',
+                                      groupValue: _sortBy,
+                                      onChanged: (value) {
+                                        setState(() => _sortBy = value!);
+                                        _loadCourses();
+                                        Navigator.pop(context);
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 24),
+                        CategorySelector(
+                          categories: _categories,
+                          onSelected: (category) {
+                            setState(() => _selectedCategory = category);
+                            _loadCourses();
+                          },
+                        ),
+                        const SizedBox(height: 32),
+                        // Popular Courses Section
+                        if (_selectedCategory == 'All') ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Popular Courses',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    setState(() => _sortBy = 'popular');
+                                    _loadCourses();
+                                  },
+                                  child: const Text('See All'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          _isLoadingPopular
+                              ? const SizedBox(
+                                  height: 180,
+                                  child: Center(child: CircularProgressIndicator()),
+                                )
+                              : _popularCourses.isEmpty
+                                  ? const SizedBox(height: 180)
+                                  : SizedBox(
+                                      height: 180,
+                                      child: ListView.separated(
+                                        scrollDirection: Axis.horizontal,
+                                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                                        itemCount: _popularCourses.length,
+                                        separatorBuilder: (_, __) => const SizedBox(width: 16),
+                                        itemBuilder: (context, index) {
+                                          final course = _popularCourses[index];
+                                          return GestureDetector(
+                                            onTap: () {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (_) => CourseDetailScreen(course: course),
+                                                ),
+                                              );
+                                            },
+                                            child: CourseCard(
+                                              title: course['title'] ?? '',
+                                              instructor: course['teacher_name'] ?? 'Unknown',
+                                              rating: course['rating']?.toStringAsFixed(1) ?? '0.0',
+                                              duration: _formatDuration(course['duration_hours']),
+                                              level: course['level'] ?? 'Beginner',
+                                              students: course['enrollment_count'] ?? 0,
+                                              imageUrl: course['image_url'] ?? 'https://images.unsplash.com/photo-1509228468518-180dd4864904?q=80&w=2940&auto=format&fit=crop',
+                                              status: 'Popular',
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                        ],
+                        // Continue Learning Section (for enrolled students)
+                        if (_selectedCategory == 'All' && widget.profile['role'] == 'student' && _enrolledCourses.isNotEmpty) ...[
+                          const SizedBox(height: 32),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Continue Learning',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () {},
+                                  child: const Text('See All'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(
+                            height: 180,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              itemCount: _enrolledCourses.length > 3 ? 3 : _enrolledCourses.length,
+                              separatorBuilder: (_, __) => const SizedBox(width: 16),
+                              itemBuilder: (context, index) {
+                                final course = _enrolledCourses[index];
+                                return ContinueLearningCard(
+                                  title: course['title'] ?? '',
+                                  lastLesson: 'Progress: ${(course['progress'] ?? 0.0).toStringAsFixed(0)}%',
+                                  progress: (course['progress'] ?? 0.0) / 100.0,
+                                  imageUrl: course['image_url'] ?? 'https://images.unsplash.com/photo-1509228468518-180dd4864904?q=80&w=2940&auto=format&fit=crop',
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 32),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                _selectedCategory == 'All' ? 'All Courses' : '$_selectedCategory Courses',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              if (_sortBy != 'popular')
+                                TextButton(
+                                  onPressed: () {
+                                    setState(() => _sortBy = 'popular');
+                                    _loadCourses();
+                                  },
+                                  child: const Text('Sort by Popular'),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                _isLoading
+                    ? const SliverFillRemaining(
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    : filteredCourses.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.search_off, size: 64, color: Colors.grey),
+                                  const SizedBox(height: 16),
+                                  const Text('No courses found'),
+                                  const SizedBox(height: 16),
+                                  ElevatedButton(
+                                    onPressed: _loadCourses,
+                                    child: const Text('Refresh'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            sliver: SliverGrid(
+                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 16,
+                                crossAxisSpacing: 16,
+                                childAspectRatio: 0.8,
+                              ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final course = filteredCourses[index];
+                                  final formattedCourse = _formatCourseForCard(course);
+                                  return GestureDetector(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => CourseDetailScreen(course: course),
+                                        ),
+                                      );
+                                    },
+                                    child: CourseCard(
+                                      title: formattedCourse['title'],
+                                      instructor: formattedCourse['instructor'],
+                                      rating: formattedCourse['rating'],
+                                      duration: formattedCourse['duration'],
+                                      level: formattedCourse['level'],
+                                      students: formattedCourse['students'],
+                                      imageUrl: formattedCourse['image'],
+                                      status: formattedCourse['status'],
+                                    ),
+                                  );
+                                },
+                                childCount: filteredCourses.length,
+                              ),
+                            ),
+                          ),
+              ],
             ),
     );
   }
