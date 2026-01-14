@@ -107,6 +107,22 @@ class AppScaffold extends StatelessWidget {
               _handleNavigation(context, 4);
             },
           ),
+          ListTile(
+            leading: const Icon(Icons.check_circle_outline),
+            title: const Text('Tasks'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, '/tasks');
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.alarm),
+            title: const Text('Reminders'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, '/reminders');
+            },
+          ),
         ],
       ),
     );
@@ -144,16 +160,33 @@ class AppScaffold extends StatelessWidget {
   }
 
   Widget _buildFloatingAIButton(BuildContext context) {
-    return FloatingActionButton(
-      onPressed: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const AIChatScreen()),
-        );
-      },
-      backgroundColor: Theme.of(context).primaryColor,
-      child: const Icon(Icons.smart_toy, color: Colors.white),
-      tooltip: 'AI Assistant',
+    // Combined column: Scan button above AI Assistant
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FloatingActionButton(
+          heroTag: 'scan_fab',
+          onPressed: () {
+            Navigator.pushNamed(context, '/scan');
+          },
+          backgroundColor: Colors.blueGrey,
+          child: const Icon(Icons.camera_alt, color: Colors.white),
+          tooltip: 'Scan to solve',
+        ),
+        const SizedBox(height: 12),
+        FloatingActionButton(
+          heroTag: 'ai_fab',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AIChatScreen()),
+            );
+          },
+          backgroundColor: Theme.of(context).primaryColor,
+          child: const Icon(Icons.smart_toy, color: Colors.white),
+          tooltip: 'AI Assistant',
+        ),
+      ],
     );
   }
 

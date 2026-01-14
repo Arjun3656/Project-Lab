@@ -5,6 +5,9 @@ from app.schemas import UserCreate, UserLogin, Token
 from app.auth import get_password_hash, verify_password, create_access_token
 from app.core.security import get_current_user
 from app.services.supabase_service import supabase_service
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -29,7 +32,12 @@ async def signup(payload: UserCreate, session=Depends(get_session)):
 @router.post('/login', response_model=Token)
 async def login(payload: UserLogin, session=Depends(get_session)):
     user = session.exec(select(User).where(User.email == payload.email)).first()
-    if not user or not verify_password(payload.password, user.hashed_password):
+    if not user:
+        logger.warning(f"Login failed - user not found: {payload.email}")
+        raise HTTPException(401, 'Invalid credentials')
+    ok = verify_password(payload.password, user.hashed_password)
+    logger.debug(f"Login attempt for {payload.email}: verified={ok}")
+    if not ok:
         raise HTTPException(401, 'Invalid credentials')
     token = create_access_token({"sub": str(user.id)})
     return {"access_token": token, "token_type": "bearer"}

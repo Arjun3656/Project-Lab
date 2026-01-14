@@ -29,7 +29,7 @@ def _model_to_dict(model):
             except Exception:
                 return {}
 
-router = APIRouter(prefix="/courses", tags=["Courses"])
+router = APIRouter(tags=["Courses"])
 
 @router.post("/")
 async def create_course(

@@ -9,6 +9,9 @@ import 'features/courses/course_list.dart';
 import 'features/resources/resource_list.dart';
 import 'features/chat/room_list.dart';
 import 'features/meetings/meeting_screen.dart';
+import 'features/tasks/task_page.dart';
+import 'features/reminders/reminder_page.dart';
+import 'features/scan/scan_screen.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -46,6 +49,9 @@ class MyApp extends StatelessWidget {
           final profile = ModalRoute.of(ctx)?.settings.arguments as Map<String, dynamic>?;
           return MeetingScreen(profile: profile);
         },
+        '/tasks': (ctx) => const TaskPage(),
+        '/reminders': (ctx) => const ReminderPage(),
+        '/scan': (ctx) => const ScanScreen(),
       },
     );
   }

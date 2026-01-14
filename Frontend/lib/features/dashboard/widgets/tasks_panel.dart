@@ -43,7 +43,7 @@ class _TasksPanelState extends State<TasksPanel> {
                 IconButton(
                   icon: const Icon(Icons.add_circle, color: AppColors.primary),
                   onPressed: () {
-                    // Add task logic
+                    Navigator.pushNamed(context, '/tasks');
                   },
                 ),
               ],
