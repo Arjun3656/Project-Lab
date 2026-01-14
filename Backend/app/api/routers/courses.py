@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import select, func, or_
-from app.db import get_session
-from app.models import Course, Enrollment, CourseRating, Lesson, User
+from app.db import get_session, Course, User, Enrollment, CourseRating, Lesson
 from app.schemas import CourseCreate, EnrollmentCreate, CourseRatingCreate, LessonCreate
 from app.core.security import get_current_user, require_role
 from typing import List, Optional
@@ -12,6 +11,7 @@ def _model_to_dict(model):
     if hasattr(model, 'model_dump'):
         return model.model_dump()
     elif hasattr(model, 'dict'):
+        # Fallback for older models without model_dump
         return model.dict()
     else:
         # Fallback: manual conversion using SQLModel's __dict__ or field names
@@ -63,7 +63,7 @@ async def create_course(
 async def list_courses(
     category: Optional[str] = None,
     level: Optional[str] = None,
-    sort_by: str = Query("popular", regex="^(popular|rating|newest|price)$"),
+    sort_by: str = Query("popular", pattern="^(popular|rating|newest|price)$"),
     search: Optional[str] = None,
     user=Depends(get_current_user),
     session=Depends(get_session)
@@ -271,7 +271,7 @@ async def get_course_enrollments(
         select(Enrollment).where(Enrollment.course_id == course_id)
     ).all()
     
-        return {"enrollments": [_model_to_dict(e) for e in enrollments]}
+    return {"enrollments": [_model_to_dict(e) for e in enrollments]}
 
 
 @router.get("/my/enrolled")

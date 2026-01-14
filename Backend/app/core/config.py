@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     GROQ_KEY: str | None = None
     COHERE_KEY: str | None = None
     DATABASE_URL: str | None = None
-    AI_DAILY_REQUEST_LIMIT: int = 100
+    AI_DAILY_REQUEST_LIMIT: int = 50
 
     class Config:
         env_file = ".env"

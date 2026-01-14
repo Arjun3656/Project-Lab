@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
-from app.core.security import get_current_user
+from app.core.security import get_current_user, get_optional_user
 from app.services.supabase_service import supabase_service
 from pydantic import BaseModel
 from typing import Optional
@@ -17,17 +17,18 @@ class ResourceIn(BaseModel):
 async def list_resources(
     visibility: str = 'public',
     course_id: Optional[str] = None,
-    user=Depends(get_current_user)
+    user=Depends(get_optional_user)
 ):
     """List resources with optional filtering"""
     try:
         # Filter by user permissions
-        uploaded_by = user.id if visibility == 'private' else None
+        uploaded_by = user.id if (user and visibility == 'private') else None
         resources = await supabase_service.get_resources(
             visibility=visibility,
             uploaded_by=uploaded_by
         )
-        return {"resources": resources}
+        # Return a list directly (tests expect a plain list)
+        return resources
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch resources: {str(e)}")
 
@@ -47,9 +48,11 @@ async def create_resource(payload: ResourceIn, user=Depends(get_current_user)):
             storage_path=storage_path
         )
         
+        upload_url = f"supabase://{storage_path}"
         return {
+            "upload": {"url": upload_url, "resource_id": resource.get('id')},
+            "title": resource.get('title'),
             "resource": resource,
-            "upload_url": f"supabase://{storage_path}",
             "message": "Resource created. Upload file directly to Supabase storage."
         }
     except Exception as e:

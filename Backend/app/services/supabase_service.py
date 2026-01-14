@@ -34,6 +34,23 @@ class SupabaseService:
     # User Management
     async def create_user(self, email: str, hashed_password: str, display_name: str, role: str = "student"):
         """Create a new user in Supabase"""
+        # Fallback to local DB when Supabase client not configured
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session
+                from app.models import User
+
+                with Session(engine) as s:
+                    u = User(email=email, hashed_password=hashed_password, display_name=display_name, role=role)
+                    s.add(u)
+                    s.commit()
+                    s.refresh(u)
+                    return u.model_dump()
+            except Exception as e:
+                logger.error(f"Error creating user (local): {e}")
+                raise
+
         client = self.get_client()
         try:
             data = {
@@ -47,9 +64,22 @@ class SupabaseService:
         except Exception as e:
             logger.error(f"Error creating user: {e}")
             raise
-    
+
     async def get_user_by_email(self, email: str):
         """Get user by email"""
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session, select
+                from app.models import User
+
+                with Session(engine) as s:
+                    u = s.exec(select(User).where(User.email == email)).first()
+                    return u.model_dump() if u else None
+            except Exception as e:
+                logger.error(f"Error getting user by email (local): {e}")
+                return None
+
         client = self.get_client()
         try:
             response = client.table('users').select('*').eq('email', email).single().execute()
@@ -57,9 +87,22 @@ class SupabaseService:
         except Exception as e:
             logger.error(f"Error getting user by email: {e}")
             return None
-    
+
     async def get_user_by_id(self, user_id: str):
         """Get user by ID"""
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session, select
+                from app.models import User
+
+                with Session(engine) as s:
+                    u = s.exec(select(User).where(User.id == user_id)).first()
+                    return u.model_dump() if u else None
+            except Exception as e:
+                logger.error(f"Error getting user by ID (local): {e}")
+                return None
+
         client = self.get_client()
         try:
             response = client.table('users').select('*').eq('id', user_id).single().execute()
@@ -67,9 +110,59 @@ class SupabaseService:
         except Exception as e:
             logger.error(f"Error getting user by ID: {e}")
             return None
-    
-    # Course Management
-    async def create_course(self, title: str, description: str, teacher_id: str, public: bool = True):
+
+    async def get_all_users(self):
+        """Get all users"""
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session, select
+                from app.models import User
+
+                with Session(engine) as s:
+                    users = s.exec(select(User)).all()
+                    return [u.model_dump() for u in users]
+            except Exception as e:
+                logger.error(f"Error getting all users (local): {e}")
+                return []
+
+        client = self.get_client()
+        try:
+            response = client.table('users').select('*').execute()
+            return response.data if response.data else []
+        except Exception as e:
+            logger.error(f"Error getting all users: {e}")
+            return []
+
+    async def update_user(self, user_id: str, updates: dict):
+        """Update user fields"""
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session
+                from app.models.user import User
+
+                with Session(engine) as s:
+                    u = s.get(User, user_id)
+                    if not u:
+                        return None
+                    for k, v in updates.items():
+                        setattr(u, k, v)
+                    s.add(u)
+                    s.commit()
+                    s.refresh(u)
+                    return u.model_dump()
+            except Exception as e:
+                logger.error(f"Error updating user (local): {e}")
+                return None
+
+        client = self.get_client()
+        try:
+            response = client.table('users').update(updates).eq('id', user_id).execute()
+            return response.data[0] if response.data else None
+        except Exception as e:
+            logger.error(f"Error updating user: {e}")
+            return None
         """Create a new course"""
         client = self.get_client()
         try:
@@ -87,6 +180,25 @@ class SupabaseService:
     
     async def get_courses(self, public_only: bool = True, teacher_id: Optional[str] = None):
         """Get courses with optional filtering"""
+        # Fallback to local DB when Supabase client not configured
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session, select
+                from app.models import Course
+
+                with Session(engine) as s:
+                    stmt = select(Course)
+                    if public_only:
+                        stmt = stmt.where(Course.public == True)
+                    if teacher_id:
+                        stmt = stmt.where(Course.teacher_id == teacher_id)
+                    courses = s.exec(stmt.order_by(Course.created_at.desc())).all()
+                    return [c.model_dump() for c in courses]
+            except Exception as e:
+                logger.error(f"Error getting courses (local): {e}")
+                return []
+
         client = self.get_client()
         try:
             query = client.table('courses').select('*')
@@ -117,6 +229,23 @@ class SupabaseService:
     async def create_resource(self, title: str, description: str, resource_type: str, 
                               visibility: str, uploaded_by: str, storage_path: Optional[str] = None):
         """Create a new resource"""
+        # Fallback to local DB when Supabase client not configured
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session
+                from app.models import Resource
+
+                with Session(engine) as s:
+                    r = Resource(title=title, description=description, resource_type=resource_type, visibility=visibility, uploaded_by=uploaded_by, storage_path=storage_path)
+                    s.add(r)
+                    s.commit()
+                    s.refresh(r)
+                    return r.model_dump()
+            except Exception as e:
+                logger.error(f"Error creating resource (local): {e}")
+                raise
+
         client = self.get_client()
         try:
             data = {
@@ -132,13 +261,31 @@ class SupabaseService:
         except Exception as e:
             logger.error(f"Error creating resource: {e}")
             raise
-    
+
     async def get_resources(self, visibility: str = "public", uploaded_by: Optional[str] = None):
         """Get resources with optional filtering"""
+        # Fallback to local DB when Supabase client not configured
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session, select
+                from app.models import Resource
+
+                with Session(engine) as s:
+                    stmt = select(Resource)
+                    if visibility != "all":
+                        stmt = stmt.where(Resource.visibility == visibility)
+                    if uploaded_by:
+                        stmt = stmt.where(Resource.uploaded_by == uploaded_by)
+                    resources = s.exec(stmt.order_by(Resource.created_at.desc())).all()
+                    return [r.model_dump() for r in resources]
+            except Exception as e:
+                logger.error(f"Error getting resources (local): {e}")
+                return []
+
         client = self.get_client()
         try:
             query = client.table('resources').select('*')
-            
             if visibility != "all":
                 query = query.eq('visibility', visibility)
             
@@ -154,6 +301,23 @@ class SupabaseService:
     # Chat Management
     async def create_chat_room(self, title: str, course_id: Optional[str] = None, is_course_room: bool = True):
         """Create a new chat room"""
+        # Fallback to local DB when Supabase client not configured
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session
+                from app.models import ChatRoom
+
+                with Session(engine) as s:
+                    room = ChatRoom(title=title, course_id=course_id, is_course_room=is_course_room)
+                    s.add(room)
+                    s.commit()
+                    s.refresh(room)
+                    return room.model_dump()
+            except Exception as e:
+                logger.error(f"Error creating chat room (local): {e}")
+                raise
+
         client = self.get_client()
         try:
             data = {
@@ -169,6 +333,23 @@ class SupabaseService:
     
     async def get_chat_rooms(self, course_id: Optional[str] = None):
         """Get chat rooms with optional filtering"""
+        # Fallback to local DB when Supabase client not configured
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session, select
+                from app.models import ChatRoom
+
+                with Session(engine) as s:
+                    stmt = select(ChatRoom)
+                    if course_id:
+                        stmt = stmt.where(ChatRoom.course_id == course_id)
+                    rooms = s.exec(stmt.order_by(ChatRoom.created_at.desc())).all()
+                    return [r.model_dump() for r in rooms]
+            except Exception as e:
+                logger.error(f"Error getting chat rooms (local): {e}")
+                return []
+
         client = self.get_client()
         try:
             query = client.table('chat_rooms').select('*')
@@ -184,6 +365,23 @@ class SupabaseService:
     
     async def post_message(self, room_id: str, sender_id: str, content: str, meta: Optional[dict] = None):
         """Post a message to a chat room"""
+        # Fallback to local DB when Supabase client not configured
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session
+                from app.models import Message as ChatMessage
+
+                with Session(engine) as s:
+                    msg = ChatMessage(room_id=room_id, sender_id=sender_id, content=content, meta=meta or {})
+                    s.add(msg)
+                    s.commit()
+                    s.refresh(msg)
+                    return msg.model_dump()
+            except Exception as e:
+                logger.error(f"Error posting message (local): {e}")
+                raise
+
         client = self.get_client()
         try:
             data = {
@@ -197,9 +395,24 @@ class SupabaseService:
         except Exception as e:
             logger.error(f"Error posting message: {e}")
             raise
-    
+
     async def get_messages(self, room_id: str, limit: int = 100):
         """Get messages for a chat room"""
+        # Fallback to local DB when Supabase client not configured
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session, select
+                from app.models import Message as ChatMessage
+
+                with Session(engine) as s:
+                    stmt = select(ChatMessage).where(ChatMessage.room_id == room_id).order_by(ChatMessage.created_at)
+                    msgs = s.exec(stmt).all()
+                    return [m.model_dump() for m in msgs]
+            except Exception as e:
+                logger.error(f"Error getting messages (local): {e}")
+                return []
+
         client = self.get_client()
         try:
             response = (client.table('messages')
@@ -216,6 +429,25 @@ class SupabaseService:
     # Meeting Management
     async def create_meeting(self, course_id: str, title: str, created_by: str, scheduled_at: Optional[str] = None):
         """Create a new meeting"""
+        # Fallback to local DB when Supabase client not configured
+        if not self.client:
+            try:
+                import uuid
+                from app.db import engine
+                from sqlmodel import Session
+                from app.models import Meeting
+
+                jitsi_room = str(uuid.uuid4())[:8]
+                with Session(engine) as s:
+                    m = Meeting(course_id=course_id, title=title, jitsi_room=jitsi_room, created_by=created_by, scheduled_at=scheduled_at)
+                    s.add(m)
+                    s.commit()
+                    s.refresh(m)
+                    return m.model_dump()
+            except Exception as e:
+                logger.error(f"Error creating meeting (local): {e}")
+                raise
+
         client = self.get_client()
         try:
             import uuid
@@ -233,9 +465,26 @@ class SupabaseService:
         except Exception as e:
             logger.error(f"Error creating meeting: {e}")
             raise
-    
+
     async def get_meetings(self, course_id: Optional[str] = None):
         """Get meetings with optional filtering"""
+        # Fallback to local DB when Supabase client not configured
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session, select
+                from app.models import Meeting
+
+                with Session(engine) as s:
+                    stmt = select(Meeting)
+                    if course_id:
+                        stmt = stmt.where(Meeting.course_id == course_id)
+                    meetings = s.exec(stmt.order_by(Meeting.created_at.desc())).all()
+                    return [m.model_dump() for m in meetings]
+            except Exception as e:
+                logger.error(f"Error getting meetings (local): {e}")
+                return []
+
         client = self.get_client()
         try:
             query = client.table('meetings').select('*')
@@ -267,6 +516,33 @@ class SupabaseService:
         except Exception as e:
             logger.error(f"Error tracking AI usage: {e}")
             return None
+
+    async def record_ai_usage(self, user_id: str, api: str, tokens: int, prompt: Optional[str] = None, response: Optional[str] = None):
+        """Record AI usage both in ai_requests and daily AIUsage for rate limits
+        Falls back to local DB if Supabase client not available."""
+        # Local DB fallback
+        if not self.client:
+            try:
+                from app.db import engine
+                from sqlmodel import Session
+                from app.models import AIRequest
+
+                with Session(engine) as s:
+                    ar = AIRequest(user_id=user_id, prompt=prompt, response_meta={'response': response} if response else {}, tokens_used=tokens)
+                    s.add(ar)
+                    s.commit()
+                    s.refresh(ar)
+                    return ar.model_dump()
+            except Exception as e:
+                logger.error(f"Error recording AI usage (local): {e}")
+                return None
+
+        # If supabase client configured, insert to ai_requests table
+        try:
+            return await self.track_ai_usage(user_id=user_id, prompt=prompt or "", response_meta={'response': response} if response else {}, tokens_used=tokens)
+        except Exception as e:
+            logger.error(f"Error recording AI usage: {e}")
+            return None
     
     async def get_ai_usage_stats(self, user_id: Optional[str] = None, days: int = 7):
         """Get AI usage statistics"""
@@ -287,6 +563,25 @@ class SupabaseService:
             return response.data if response.data else []
         except Exception as e:
             logger.error(f"Error getting AI usage stats: {e}")
+            return []
+
+    async def get_ai_usage(self, user_id: Optional[str] = None, start_date: Optional[str] = None, end_date: Optional[str] = None):
+        """Get AI usage between ISO-formatted start and end date strings"""
+        client = self.get_client()
+        try:
+            query = client.table('ai_requests').select('*')
+
+            if start_date:
+                query = query.gte('created_at', start_date)
+            if end_date:
+                query = query.lte('created_at', end_date)
+            if user_id:
+                query = query.eq('user_id', user_id)
+
+            response = query.execute()
+            return response.data if response.data else []
+        except Exception as e:
+            logger.error(f"Error getting AI usage: {e}")
             return []
 
 # Global instance

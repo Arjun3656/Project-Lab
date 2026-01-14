@@ -3,19 +3,19 @@ from typing import Optional
 
 class CreateRoom(BaseModel):
     title: str
-    course_id: Optional[int]
+    course_id: Optional[str]
 
 class RoomOut(BaseModel):
-    id: int
+    id: str
     title: str
-    course_id: Optional[int]
+    course_id: Optional[str]
 
 class CreateMessage(BaseModel):
     content: str
 
 class MessageOut(BaseModel):
-    id: int
-    room_id: int
+    id: str
+    room_id: str
     sender_id: Optional[str]
     content: str
     created_at: str

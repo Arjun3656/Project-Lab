@@ -113,6 +113,14 @@ async def get_current_user(authorization: Optional[str] = Header(None), session=
     return user
 
 
+async def get_optional_user(authorization: Optional[str] = Header(None), session=Depends(get_session)):
+    """Optional user dependency: returns None if no Authorization header is present, otherwise behaves like get_current_user."""
+    if not authorization:
+        return None
+    # Delegate to get_current_user for actual verification; let it raise if token is invalid
+    return await get_current_user(authorization=authorization, session=session)
+
+
 def require_role(role: str):
     async def _dep(user=Depends(get_current_user)):
         user_role = getattr(user, 'role', None)

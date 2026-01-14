@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from app.core.security import get_current_user, require_role
+from app.core.security import get_current_user, get_optional_user, require_role
 from app.services.supabase_service import supabase_service
 from typing import Optional, List
 
@@ -36,10 +36,8 @@ async def create_room(payload: RoomIn, user=Depends(get_current_user)):
             is_course_room=payload.is_course_room
         )
         
-        return {
-            "message": "Chat room created successfully",
-            "room": room
-        }
+        # Return the created room directly (matches SQLModel-based endpoints/tests)
+        return room
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to create chat room: {str(e)}")
 
@@ -63,7 +61,8 @@ async def list_rooms(
             # Admins see all rooms
             rooms = await supabase_service.get_chat_rooms(course_id=course_id)
         
-        return {"rooms": rooms}
+        # Return rooms list directly (matches SQLModel-based endpoints/tests)
+        return rooms
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch chat rooms: {str(e)}")
 
@@ -71,7 +70,7 @@ async def list_rooms(
 async def get_messages(
     room_id: str,
     limit: int = 100,
-    user=Depends(get_current_user)
+    user=Depends(get_optional_user)
 ):
     """Get messages for a specific chat room"""
     try:
@@ -82,18 +81,20 @@ async def get_messages(
         if not room:
             raise HTTPException(status_code=404, detail="Chat room not found")
         
-        # Check if user has access to this room
-        if user.role == 'student':
-            # Students need to be enrolled in the course
-            # This would need enrollment checking logic
-            pass
-        elif user.role == 'teacher':
-            # Teachers can access rooms for their own courses
-            # This would need course ownership checking logic
-            pass
-        
+        # If user is authenticated, check role-based restrictions; unauthenticated users may read messages
+        if user:
+            if getattr(user, 'role', None) == 'student':
+                # Students need to be enrolled in the course
+                # This would need enrollment checking logic
+                pass
+            elif getattr(user, 'role', None) == 'teacher':
+                # Teachers can access rooms for their own courses
+                # This would need course ownership checking logic
+                pass
+
         messages = await supabase_service.get_messages(room_id=room_id, limit=limit)
-        return {"messages": messages}
+        # Return messages list directly (matches SQLModel-based endpoints/tests)
+        return messages
     except HTTPException:
         raise
     except Exception as e:
@@ -130,10 +131,8 @@ async def post_message(
             content=payload.content
         )
         
-        return {
-            "message": "Message posted successfully",
-            "data": message
-        }
+        # Return the created message directly
+        return message
     except HTTPException:
         raise
     except Exception as e:

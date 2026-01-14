@@ -186,42 +186,38 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                   children: [
                                     const Text('Sort By', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                                     const SizedBox(height: 16),
-                                    RadioListTile<String>(
-                                      title: const Text('Popular'),
-                                      value: 'popular',
-                                      groupValue: _sortBy,
-                                      onChanged: (value) {
-                                        setState(() => _sortBy = value!);
+                                    _SortOptionTile(
+                                      title: 'Popular',
+                                      selected: _sortBy == 'popular',
+                                      onTap: () {
+                                        setState(() => _sortBy = 'popular');
                                         _loadCourses();
                                         Navigator.pop(context);
                                       },
                                     ),
-                                    RadioListTile<String>(
-                                      title: const Text('Rating'),
-                                      value: 'rating',
-                                      groupValue: _sortBy,
-                                      onChanged: (value) {
-                                        setState(() => _sortBy = value!);
+                                    _SortOptionTile(
+                                      title: 'Rating',
+                                      selected: _sortBy == 'rating',
+                                      onTap: () {
+                                        setState(() => _sortBy = 'rating');
                                         _loadCourses();
                                         Navigator.pop(context);
                                       },
                                     ),
-                                    RadioListTile<String>(
-                                      title: const Text('Newest'),
-                                      value: 'newest',
-                                      groupValue: _sortBy,
-                                      onChanged: (value) {
-                                        setState(() => _sortBy = value!);
+                                    _SortOptionTile(
+                                      title: 'Newest',
+                                      selected: _sortBy == 'newest',
+                                      onTap: () {
+                                        setState(() => _sortBy = 'newest');
                                         _loadCourses();
                                         Navigator.pop(context);
                                       },
                                     ),
-                                    RadioListTile<String>(
-                                      title: const Text('Price'),
-                                      value: 'price',
-                                      groupValue: _sortBy,
-                                      onChanged: (value) {
-                                        setState(() => _sortBy = value!);
+                                    _SortOptionTile(
+                                      title: 'Price',
+                                      selected: _sortBy == 'price',
+                                      onTap: () {
+                                        setState(() => _sortBy = 'price');
                                         _loadCourses();
                                         Navigator.pop(context);
                                       },
@@ -436,6 +432,22 @@ class _CourseListScreenState extends State<CourseListScreen> {
                           ),
               ],
             ),
+    );
+  }
+}
+
+class _SortOptionTile extends StatelessWidget {
+  final String title;
+  final bool selected;
+  final VoidCallback onTap;
+  const _SortOptionTile({required this.title, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: Text(title),
+      trailing: selected ? const Icon(Icons.check, color: Colors.green) : null,
+      onTap: onTap,
     );
   }
 }
